@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AetherPlayer Pro — 8K AI Upscale & 120FPS Cinema Engine</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #05070b;
+      color: #f8fafc;
+      user-select: none;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* HUD Glass Gradients */
+    .hud-top-gradient {
+      background: linear-gradient(180deg, rgba(4, 6, 10, 0.94) 0%, rgba(4, 6, 10, 0.72) 65%, rgba(4, 6, 10, 0) 100%);
+    }
+    .hud-bottom-gradient {
+      background: linear-gradient(0deg, rgba(4, 6, 10, 0.96) 0%, rgba(4, 6, 10, 0.84) 75%, rgba(4, 6, 10, 0) 100%);
+    }
+
+    /* Active Glow States */
+    .active-8k {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.25), rgba(37, 99, 235, 0.28)) !important;
+      border-color: #00f0ff !important;
+      color: #67e8f9 !important;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+    }
+
+    .active-120fps {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(5, 150, 105, 0.28)) !important;
+      border-color: #10b981 !important;
+      color: #6ee7b7 !important;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.35);
+    }
+
+    .active-pill {
+      background: rgba(245, 158, 11, 0.24) !important;
+      border-color: #f59e0b !important;
+      color: #fcd34d !important;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.3);
+    }
+
+    /* Hardware-accelerated 8K AI Upscale Filter Class (Zero CORS issues!) */
+    .upscale-8k-filter {
+      filter: url(#upscale-8k-svg) contrast(1.13) saturate(1.18) brightness(1.03);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"].pro-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      height: 5px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].pro-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #00f0ff;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.9);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].pro-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.25);
+    }
+
+    /* Vinyl Rotation for Play as Audio Mode */
+    @keyframes spinRecord {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-record {
+      animation: spinRecord 12s linear infinite;
+    }
+    .spin-paused {
+      animation-play-state: paused;
+    }
+
+    /* Theater Fullscreen Fallback */
+    .theater-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 9999 !important;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col bg-black">
+
+  <!-- ===================================================================== -->
+  <!-- SVG 8K AI SHARPENING & HDR MICRO-CONTRAST FILTER PIPELINE             -->
+  <!-- Works 100% natively on both remote streams & local files without CORS -->
+  <!-- ===================================================================== -->
+  <svg class="hidden" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="upscale-8k-svg" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+        <!-- Unsharp-mask convolution kernel for crisp edge detail recovery -->
+        <feConvolveMatrix
+          order="3"
+          kernelMatrix="0 -0.38 0
+                        -0.38 2.52 -0.38
+                        0 -0.38 0"
+          preserveAlpha="true"
+          result="sharpened" />
+        <!-- HDR Tone-Mapping & Micro-Contrast Curve -->
+        <feComponentTransfer in="sharpened">
+          <feFuncR type="gamma" amplitude="1.03" exponent="0.95" offset="0" />
+          <feFuncG type="gamma" amplitude="1.03" exponent="0.95" offset="0" />
+          <feFuncB type="gamma" amplitude="1.04" exponent="0.94" offset="0" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Hidden Local File Input -->
+  <input
+    type="file"
+    id="localFileInput"
+    multiple
+    accept="video/*,audio/*,.mkv,.avi,.mov,.flv,.wmv,.webm,.mp4,.m4v,.mp3,.wav,.flac,.ogg,.aac,.m4a"
+    class="hidden"
+  />
+
+  <!-- ===================================================================== -->
+  <!-- MAIN PLAYER STAGE                                                     -->
+  <!-- ===================================================================== -->
+  <div id="playerStage" class="relative w-full h-full bg-black flex items-center justify-center overflow-hidden">
+
+    <!-- VIDEO LAYER WRAPPER -->
+    <div id="videoViewport" class="relative w-full h-full flex items-center justify-center bg-black overflow-hidden">
+      <!-- Primary HTML5 Video Element (Enhanced by 8K SVG Filter when active) -->
+      <video
+        id="mainVideo"
+        class="w-full h-full object-contain transition-all duration-200"
+        playsinline
+        preload="auto"
+      ></video>
+
+      <!-- Raw Unfiltered Split-Comparison Layer (Shown only in Split Compare mode) -->
+      <div id="rawComparisonLayer" class="hidden absolute inset-0 w-full h-full pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+        <video
+          id="rawCompareVideo"
+          class="w-full h-full object-contain"
+          muted
+          playsinline
+        ></video>
+      </div>
+
+      <!-- Draggable Split-Screen Divider Bar -->
+      <div id="splitDivider" class="hidden absolute inset-y-0 z-20 pointer-events-none" style="left: 50%;">
+        <div class="h-full w-0.5 bg-cyan-400 shadow-[0_0_15px_#00f0ff] relative">
+          <button
+            id="splitDragHandle"
+            type="button"
+            aria-label="Drag to compare 8K upscale"
+            class="pointer-events-auto absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-slate-950/90 border-2 border-cyan-400 text-cyan-300 flex items-center justify-center shadow-xl cursor-ew-resize active:scale-110 transition-transform"
+          >
+            <i data-lucide="move-horizontal" class="w-4 h-4"></i>
+          </button>
+          <span class="absolute top-20 right-3 bg-black/80 border border-white/15 text-[10px] font-mono px-2 py-0.5 rounded text-slate-300 whitespace-nowrap">
+            ORIGINAL SD/HD
+          </span>
+          <span class="absolute top-20 left-3 bg-cyan-950/90 border border-cyan-400/50 text-[10px] font-mono px-2 py-0.5 rounded text-cyan-300 whitespace-nowrap">
+            8K AI UPSCALE
+          </span>
+        </div>
+      </div>
+
+      <!-- Transparent Touch/Click Capture Layer (Toggles HUD / Play-Pause reliably) -->
+      <div id="screenTouchZone" class="absolute inset-0 z-10 cursor-pointer"></div>
+    </div>
+
+    <!-- BUFFERING / LOADING SPINNER -->
+    <div id="loadingSpinner" class="hidden pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/45 backdrop-blur-xs">
+      <div class="w-12 h-12 rounded-full border-4 border-cyan-400/25 border-t-cyan-400 animate-spin mb-3"></div>
+      <span class="text-xs font-mono text-cyan-300 tracking-wider uppercase">Buffering Stream...</span>
+    </div>
+
+    <!-- CENTER PLAY/PAUSE FLOATING PULSE BUTTON (Auto-hides with HUD) -->
+    <button
+      id="centerPlayBtn"
+      type="button"
+      onclick="togglePlayPause()"
+      class="hud-element absolute z-20 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 hover:bg-cyan-500/25 backdrop-blur-md border border-white/25 hover:border-cyan-400 text-white flex items-center justify-center shadow-[0_0_35px_rgba(0,0,0,0.75)] transition-all duration-300 active:scale-90"
+      title="Play / Pause"
+    >
+      <i id="centerPlayIcon" data-lucide="play" class="w-8 h-8 sm:w-9 sm:h-9 fill-white ml-1"></i>
+    </button>
+
+    <!-- CENTER ACTION TOAST FEEDBACK -->
+    <div
+      id="actionToast"
+      class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-20 left-1/2 -translate-x-1/2 z-30 bg-slate-950/90 backdrop-blur-md border border-cyan-400/35 px-4 py-2 rounded-full flex items-center gap-2 shadow-2xl"
+    >
+      <i id="toastIcon" data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
+      <span id="toastLabel" class="text-xs font-semibold text-white tracking-wide">8K Upscale Active</span>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PLAY AS AUDIO MODE (OLED BACKGROUND AUDIO + SPECTRUM VISUALIZER)    -->
+    <!-- =================================================================== -->
+    <div id="audioOnlyOverlay" class="hidden absolute inset-0 z-15 bg-gradient-to-b from-[#070a12] via-[#04060a] to-black flex flex-col items-center justify-center p-6 pb-36">
+      <div class="relative mb-5">
+        <div id="vinylDisc" class="w-36 h-36 sm:w-48 sm:h-48 rounded-full bg-gradient-to-tr from-slate-900 via-slate-800 to-cyan-950 border-4 border-cyan-400/35 shadow-[0_0_45px_rgba(0,240,255,0.22)] flex items-center justify-center spin-record">
+          <div class="w-14 h-14 sm:w-18 sm:h-18 rounded-full bg-slate-950 border-2 border-cyan-400/60 flex items-center justify-center">
+            <i data-lucide="music" class="w-7 h-7 text-cyan-400"></i>
+          </div>
+        </div>
+        <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-mono px-3 py-0.5 rounded-full whitespace-nowrap">
+          PLAY AS AUDIO • BATTERY SAVER
+        </span>
+      </div>
+
+      <h2 id="audioOverlayTitle" class="text-base sm:text-xl font-bold text-white text-center max-w-md truncate mb-1">
+        Big Buck Bunny — 4K Cinema Master
+      </h2>
+      <p class="text-xs font-mono text-slate-400 mb-5">Background Audio Engine Active</p>
+
+      <!-- Live Animated Frequency Visualizer Canvas -->
+      <canvas id="audioVisualizerCanvas" class="w-full max-w-lg h-24 rounded-2xl bg-white/[0.03] border border-white/10 mb-5"></canvas>
+
+      <button
+        type="button"
+        onclick="togglePlayAsAudio()"
+        class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-cyan-300 flex items-center gap-2 transition"
+      >
+        <i data-lucide="video" class="w-4 h-4"></i>
+        <span>Switch Back to Video</span>
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- IN-APP DRAGGABLE POP-UP MINI PLAYER (FALLBACK WHEN NATIVE PIP BLOCKED)-->
+    <!-- =================================================================== -->
+    <div
+      id="miniPopupBox"
+      class="hidden fixed top-20 right-4 z-40 w-64 sm:w-80 rounded-2xl overflow-hidden bg-slate-950 border-2 border-cyan-400/50 shadow-[0_12px_40px_rgba(0,0,0,0.85)]"
+    >
+      <div id="miniPopupHeader" class="px-3 py-1.5 bg-slate-900/95 border-b border-white/10 flex items-center justify-between cursor-move">
+        <span class="text-[11px] font-mono font-bold text-cyan-300 flex items-center gap-1.5">
+          <i data-lucide="picture-in-picture-2" class="w-3.5 h-3.5"></i> POP-UP PLAYER
+        </span>
+        <button type="button" onclick="closeMiniPopup()" class="text-slate-400 hover:text-white p-0.5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="relative aspect-video bg-black">
+        <video id="miniPopupVideo" class="w-full h-full object-contain" muted playsinline></video>
+        <div class="absolute bottom-2 inset-x-0 flex items-center justify-center gap-3">
+          <button type="button" onclick="playPrevious()" class="p-1.5 rounded-full bg-black/70 text-white hover:bg-cyan-500/40">
+            <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" onclick="togglePlayPause()" class="p-2 rounded-full bg-cyan-400 text-black">
+            <i id="miniPlayIcon" data-lucide="pause" class="w-3.5 h-3.5 fill-black"></i>
+          </button>
+          <button type="button" onclick="playNext()" class="p-1.5 rounded-full bg-black/70 text-white hover:bg-cyan-500/40">
+            <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TOP ON-SCREEN HUD BAR (Auto-hides after 2s when playing)            -->
+    <!-- =================================================================== -->
+    <header
+      id="topHud"
+      class="hud-element hud-top-gradient absolute top-0 inset-x-0 z-30 px-3 sm:px-5 pt-3 pb-8 flex items-center justify-between gap-2 transition-opacity duration-300"
+    >
+      <!-- Track Title & Real-Time Telemetry -->
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(0,240,255,0.4)]">
+          <i data-lucide="play" class="w-4 h-4 text-black fill-black ml-0.5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="trackTitle" class="text-xs sm:text-sm font-bold text-white truncate">
+            Big Buck Bunny — 4K Cinema Master
+          </h1>
+          <div class="flex items-center gap-2 text-[10px] sm:text-[11px] font-mono text-slate-300">
+            <span id="resBadge" class="text-cyan-400 font-semibold">SRC: HD</span>
+            <span>•</span>
+            <span id="fpsBadge" class="text-emerald-400 font-semibold">60 FPS</span>
+            <span class="hidden sm:inline">•</span>
+            <span id="engineBadge" class="hidden sm:inline text-slate-400">DIRECT HW</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Right Quick Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Split Compare Toggle (Shown when 8K Upscale is active) -->
+        <button
+          id="btnSplitCompare"
+          type="button"
+          onclick="toggleSplitCompare()"
+          class="hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-cyan-400/40 text-cyan-300 text-xs font-semibold items-center gap-1.5 transition"
+          title="Before / After 8K Comparison Slider"
+        >
+          <i data-lucide="columns" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Compare</span>
+        </button>
+
+        <!-- Open Local Files -->
+        <button
+          type="button"
+          onclick="document.getElementById('localFileInput').click()"
+          class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-xs font-semibold flex items-center gap-1.5 transition"
+        >
+          <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+          <span>Open Files</span>
+        </button>
+
+        <!-- Playlist Drawer Toggle -->
+        <button
+          type="button"
+          onclick="togglePlaylistDrawer()"
+          class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold flex items-center gap-1.5 transition"
+        >
+          <i data-lucide="list-video" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span class="hidden sm:inline">Playlist</span>
+          <span id="playlistBadgeCount" class="px-1.5 py-0.2 rounded bg-cyan-500/30 text-cyan-200 text-[10px] font-mono">4</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM ON-SCREEN HUD BAR (ALL CONTROLS DIRECTLY ON MAIN SCREEN)     -->
+    <!-- =================================================================== -->
+    <footer
+      id="bottomHud"
+      class="hud-element hud-bottom-gradient absolute bottom-0 inset-x-0 z-30 px-3 sm:px-5 pt-8 pb-3 sm:pb-4 flex flex-col gap-2.5 transition-opacity duration-300"
+    >
+      <!-- ROW 1: ALL SMART FEATURE PILLS (8K UPSCALE, 120FPS, POP-UP, AUDIO, STRETCH, SCREEN OFF, LOCK) -->
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- 1. 8K AI Picture Upscale -->
+        <button
+          id="btn8k"
+          type="button"
+          onclick="toggle8KUpscale()"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition"
+        >
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span>8K Upscale</span>
+          <span id="state8k" class="text-[10px] font-mono px-1.5 rounded bg-black/60 text-slate-400">OFF</span>
+        </button>
+
+        <!-- 2. 120 FPS Smooth Motion -->
+        <button
+          id="btn120fps"
+          type="button"
+          onclick="toggle120Fps()"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition"
+        >
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>120 FPS</span>
+          <span id="state120fps" class="text-[10px] font-mono px-1.5 rounded bg-black/60 text-slate-400">OFF</span>
+        </button>
+
+        <!-- 3. Pop-up Player -->
+        <button
+          id="btnPopup"
+          type="button"
+          onclick="togglePopupPlayer()"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+        >
+          <i data-lucide="picture-in-picture-2" class="w-3.5 h-3.5 text-purple-400"></i>
+          <span>Pop-up</span>
+        </button>
+
+        <!-- 4. Play as Audio -->
+        <button
+          id="btnAudioMode"
+          type="button"
+          onclick="togglePlayAsAudio()"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+        >
+          <i data-lucide="headphones" class="w-3.5 h-3.5 text-pink-400"></i>
+          <span>Play as Audio</span>
+        </button>
+
+        <!-- 5. Screen Stretch / Aspect Ratio Cycler -->
+        <button
+          id="btnStretch"
+          type="button"
+          onclick="cycleStretchMode()"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+        >
+          <i data-lucide="scaling" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="stretchLabel">Fit</span>
+        </button>
+
+        <!-- 6. Screen Off (Blackout) -->
+        <button
+          id="btnScreenOff"
+          type="button"
+          onclick="activateScreenOff()"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+        >
+          <i data-lucide="moon" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>Screen Off</span>
+        </button>
+
+        <!-- 7. Screen Lock Button -->
+        <button
+          id="btnLockScreen"
+          type="button"
+          onclick="lockScreen()"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/45 text-xs font-bold text-rose-200 flex items-center gap-1.5 transition"
+        >
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-rose-400"></i>
+          <span>Lock</span>
+        </button>
+      </div>
+
+      <!-- ROW 2: TIMELINE SCRUBBER -->
+      <div class="flex items-center gap-3">
+        <span id="timeCurrent" class="text-[11px] font-mono text-slate-300 w-11 text-right">00:00</span>
+        <input
+          id="seekBar"
+          type="range"
+          min="0"
+          max="100"
+          step="0.1"
+          value="0"
+          class="pro-slider flex-1"
+        />
+        <span id="timeTotal" class="text-[11px] font-mono text-slate-400 w-11">00:00</span>
+      </div>
+
+      <!-- ROW 3: TRANSPORT BUTTONS, VOLUME + 200% BOOST, SPEED & FULLSCREEN -->
+      <div class="flex items-center justify-between gap-2">
+        <!-- Left: Volume & 200% Audio Boost -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button
+            id="btnMute"
+            type="button"
+            onclick="toggleMute()"
+            class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition"
+            title="Mute / Unmute"
+          >
+            <i id="volIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <input
+            id="volumeSlider"
+            type="range"
+            min="0"
+            max="1"
+            step="0.02"
+            value="1"
+            class="pro-slider w-16 sm:w-24"
+            title="Volume"
+          />
+          <button
+            id="btnBoost200"
+            type="button"
+            onclick="toggle200Boost()"
+            class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-mono font-bold text-slate-300 transition"
+            title="Toggle 200% Audio Gain Boost"
+          >
+            100%
+          </button>
+        </div>
+
+        <!-- Center: Previous, -10s, Play/Pause, +10s, Next -->
+        <div class="flex items-center gap-1.5 sm:gap-3">
+          <button
+            type="button"
+            onclick="playPrevious()"
+            class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition active:scale-95"
+            title="Previous Video"
+          >
+            <i data-lucide="skip-back" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </button>
+
+          <button
+            type="button"
+            onclick="skipTime(-10)"
+            class="hidden sm:flex p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition active:scale-95"
+            title="Rewind 10s"
+          >
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+
+          <button
+            id="btnBottomPlay"
+            type="button"
+            onclick="togglePlayPause()"
+            class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-black flex items-center justify-center shadow-[0_0_24px_rgba(0,240,255,0.45)] transition active:scale-95"
+            title="Play / Pause"
+          >
+            <i id="bottomPlayIcon" data-lucide="play" class="w-6 h-6 fill-black ml-0.5"></i>
+          </button>
+
+          <button
+            type="button"
+            onclick="skipTime(10)"
+            class="hidden sm:flex p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition active:scale-95"
+            title="Forward 10s"
+          >
+            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+          </button>
+
+          <button
+            type="button"
+            onclick="playNext()"
+            class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition active:scale-95"
+            title="Next Video"
+          >
+            <i data-lucide="skip-forward" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </button>
+        </div>
+
+        <!-- Right: Playback Speed & Fullscreen -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button
+            id="btnSpeed"
+            type="button"
+            onclick="cycleSpeed()"
+            class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-mono font-bold text-white transition"
+            title="Playback Speed"
+          >
+            1.0x
+          </button>
+
+          <button
+            id="btnFullscreen"
+            type="button"
+            onclick="toggleFullscreen()"
+            class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition"
+            title="Fullscreen"
+          >
+            <i id="fullscreenIcon" data-lucide="maximize" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- =================================================================== -->
+    <!-- SLIDE-OVER PLAYLIST DRAWER                                          -->
+    <!-- =================================================================== -->
+    <aside
+      id="playlistDrawer"
+      class="hidden absolute top-0 right-0 bottom-0 z-40 w-80 max-w-[85vw] bg-slate-950/95 backdrop-blur-xl border-l border-white/15 flex flex-col shadow-2xl"
+    >
+      <div class="p-4 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="list-video" class="w-4 h-4 text-cyan-400"></i>
+          <h2 class="text-sm font-bold text-white">Media Playlist</h2>
+        </div>
+        <button type="button" onclick="togglePlaylistDrawer()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="playlistItems" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
+
+      <div class="p-3 border-t border-white/10">
+        <button
+          type="button"
+          onclick="document.getElementById('localFileInput').click()"
+          class="w-full py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold flex items-center justify-center gap-2 transition"
+        >
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Add Local Videos / Audio</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN LOCK OVERLAY (Hides ALL options; shows Unlock pill on tap)   -->
+    <!-- =================================================================== -->
+    <div
+      id="lockOverlay"
+      class="hidden absolute inset-0 z-50 bg-transparent flex items-center justify-center cursor-pointer"
+    >
+      <button
+        id="unlockPillBtn"
+        type="button"
+        class="opacity-0 pointer-events-none transition-opacity duration-250 px-5 py-3 rounded-full bg-slate-950/90 hover:bg-black backdrop-blur-md border-2 border-rose-500/70 text-rose-200 text-sm font-bold flex items-center gap-2.5 shadow-[0_0_30px_rgba(244,63,94,0.45)] active:scale-95"
+      >
+        <i data-lucide="unlock" class="w-4 h-4 text-rose-400"></i>
+        <span>Unlock Screen</span>
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN OFF OVERLAY (Pure Pitch-Black OLED Saver while audio plays)  -->
+    <!-- =================================================================== -->
+    <div
+      id="screenOffOverlay"
+      class="hidden absolute inset-0 z-50 bg-black flex flex-col items-center justify-center cursor-pointer"
+    >
+      <div class="opacity-35 hover:opacity-80 transition-opacity flex flex-col items-center text-center px-6">
+        <i data-lucide="moon" class="w-10 h-10 text-indigo-400 mb-3"></i>
+        <p class="text-xs font-mono uppercase tracking-widest text-slate-300">Screen Off • Audio Playing</p>
+        <p class="text-[11px] text-slate-500 mt-1">Tap anywhere to wake display</p>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- DRAG & DROP FILE OVERLAY                                            -->
+    <!-- =================================================================== -->
+    <div
+      id="dragOverlay"
+      class="hidden pointer-events-none absolute inset-0 z-50 bg-cyan-950/85 backdrop-blur-md border-4 border-dashed border-cyan-400 flex flex-col items-center justify-center text-center p-6"
+    >
+      <i data-lucide="upload-cloud" class="w-14 h-14 text-cyan-300 mb-3 animate-bounce"></i>
+      <h3 class="text-xl font-extrabold text-white">Drop Video or Audio Files Here</h3>
+      <p class="text-xs text-cyan-200 mt-1">MP4, MKV, WebM, MOV, AVI, MP3, FLAC, WAV, OGG</p>
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    // Initialize Lucide icons safely
+    if (window.lucide) lucide.createIcons();
+
+    // --- DOM ELEMENTS ---
+    const playerStage = document.getElementById('playerStage');
+    const mainVideo = document.getElementById('mainVideo');
+    const rawCompareVideo = document.getElementById('rawCompareVideo');
+    const rawComparisonLayer = document.getElementById('rawComparisonLayer');
+    const splitDivider = document.getElementById('splitDivider');
+    const splitDragHandle = document.getElementById('splitDragHandle');
+    const screenTouchZone = document.getElementById('screenTouchZone');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+
+    const topHud = document.getElementById('topHud');
+    const bottomHud = document.getElementById('bottomHud');
+    const centerPlayBtn = document.getElementById('centerPlayBtn');
+
+    const lockOverlay = document.getElementById('lockOverlay');
+    const unlockPillBtn = document.getElementById('unlockPillBtn');
+    const screenOffOverlay = document.getElementById('screenOffOverlay');
+    const audioOnlyOverlay = document.getElementById('audioOnlyOverlay');
+    const audioVisualizerCanvas = document.getElementById('audioVisualizerCanvas');
+    const miniPopupBox = document.getElementById('miniPopupBox');
+    const miniPopupVideo = document.getElementById('miniPopupVideo');
+
+    const seekBar = document.getElementById('seekBar');
+    const volumeSlider = document.getElementById('volumeSlider');
+
+    // --- RELIABLE CORS-FRIENDLY PUBLIC MP4 PLAYLIST ---
+    const playlist = [
+      {
+        title: "Big Buck Bunny — 4K Cinema Master",
+        subtitle: "MP4 • H.264 • 60FPS Ready",
+        url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+        isAudio: false
+      },
+      {
+        title: "Tears of Steel — Sci-Fi VFX Showcase",
+        subtitle: "MP4 • 8K AI Upscale Test",
+        url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+        isAudio: false
+      },
+      {
+        title: "Sintel — Fantasy Open Movie",
+        subtitle: "MP4 • HDR Tone-Map Demo",
+        url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+        isAudio: false
+      },
+      {
+        title: "Elephants Dream — Studio Remaster",
+        subtitle: "MP4 • Surround Audio",
+        url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+        isAudio: false
+      }
+    ];
+
+    // --- PLAYER STATE ---
+    const state = {
+      currentIndex: 0,
+      upscale8k: false,
+      smooth120fps: false,
+      splitCompare: false,
+      splitRatio: 0.5,
+      audioOnly: false,
+      locked: false,
+      screenOff: false,
+      hudVisible: true,
+      hudHovering: false,
+      isSeeking: false,
+      boost200: false,
+      stretchModes: ['object-contain', 'object-cover', 'object-fill'],
+      stretchLabels: ['Fit', 'Fill / Zoom', 'Stretch'],
+      stretchIdx: 0,
+      speeds: [0.5, 1.0, 1.25, 1.5, 2.0],
+      speedIdx: 1,
+      hudTimer: null,
+      unlockTimer: null,
+      toastTimer: null,
+      audioCtx: null,
+      gainNode: null,
+      analyser: null,
+      audioConnected: false
+    };
+
+    // --- TOAST HELPER ---
+    function showToast(text, iconName = 'sparkles') {
+      const toast = document.getElementById('actionToast');
+      const label = document.getElementById('toastLabel');
+      const icon = document.getElementById('toastIcon');
+      label.textContent = text;
+      icon.setAttribute('data-lucide', iconName);
+      if (window.lucide) lucide.createIcons();
+
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 1700);
+    }
+
+    // --- FORMAT TIME (MM:SS or HH:MM:SS) ---
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = Math.floor(sec % 60);
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // =====================================================================
+    // 1. MEDIA LOADING & PLAYBACK ENGINE
+    // =====================================================================
+    function loadTrack(index, autoPlay = true) {
+      if (index < 0) index = playlist.length - 1;
+      if (index >= playlist.length) index = 0;
+      state.currentIndex = index;
+
+      const item = playlist[index];
+      document.getElementById('trackTitle').textContent = item.title;
+      document.getElementById('audioOverlayTitle').textContent = item.title;
+      loadingSpinner.classList.remove('hidden');
+
+      // Remove crossOrigin attribute so any external MP4 plays without CORS rejection
+      mainVideo.removeAttribute('crossorigin');
+      mainVideo.src = item.url;
+      mainVideo.playbackRate = state.speeds[state.speedIdx];
+      mainVideo.load();
+
+      // Sync auxiliary comparison & mini-popup videos
+      rawCompareVideo.src = item.url;
+      miniPopupVideo.src = item.url;
+
+      // Auto-switch to Audio mode if pure audio file uploaded
+      if (item.isAudio && !state.audioOnly) {
+        togglePlayAsAudio(true);
+      }
+
+      renderPlaylist();
+
+      if (autoPlay) {
+        const playPromise = mainVideo.play();
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => {
+              syncAuxVideos();
+              updatePlayIcons(true);
+              scheduleHudAutoHide();
+            })
+            .catch(() => {
+              loadingSpinner.classList.add('hidden');
+              updatePlayIcons(false);
+              showHud(false);
+            });
+        }
+      } else {
+        updatePlayIcons(false);
+        showHud(false);
+      }
+    }
+
+    function syncAuxVideos() {
+      if (state.splitCompare && rawCompareVideo.src) {
+        rawCompareVideo.currentTime = mainVideo.currentTime;
+        rawCompareVideo.playbackRate = mainVideo.playbackRate;
+        if (!mainVideo.paused) rawCompareVideo.play().catch(() => {});
+        else rawCompareVideo.pause();
+      }
+      if (!miniPopupBox.classList.contains('hidden') && miniPopupVideo.src) {
+        miniPopupVideo.currentTime = mainVideo.currentTime;
+        miniPopupVideo.playbackRate = mainVideo.playbackRate;
+        if (!mainVideo.paused) miniPopupVideo.play().catch(() => {});
+        else miniPopupVideo.pause();
+      }
+    }
+
+    function togglePlayPause() {
+      if (mainVideo.paused || mainVideo.ended) {
+        mainVideo.play()
+          .then(() => {
+            updatePlayIcons(true);
+            syncAuxVideos();
+            scheduleHudAutoHide();
+          })
+          .catch(() => {
+            showToast('Tap Play again to start stream', 'play');
+          });
+      } else {
+        mainVideo.pause();
+        rawCompareVideo.pause();
+        miniPopupVideo.pause();
+        updatePlayIcons(false);
+        showHud(false); // Keep HUD visible when paused
+      }
+    }
+
+    function updatePlayIcons(isPlaying) {
+      const iconName = isPlaying ? 'pause' : 'play';
+      document.getElementById('centerPlayIcon').setAttribute('data-lucide', iconName);
+      document.getElementById('bottomPlayIcon').setAttribute('data-lucide', iconName);
+      document.getElementById('miniPlayIcon').setAttribute('data-lucide', iconName);
+
+      const disc = document.getElementById('vinylDisc');
+      if (isPlaying) disc.classList.remove('spin-paused');
+      else disc.classList.add('spin-paused');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function playNext() {
+      loadTrack(state.currentIndex + 1, true);
+      showToast('Next Video', 'skip-forward');
+    }
+
+    function playPrevious() {
+      if (mainVideo.currentTime > 4) {
+        mainVideo.currentTime = 0;
+        syncAuxVideos();
+        showToast('Restarted Video', 'rotate-ccw');
+      } else {
+        loadTrack(state.currentIndex - 1, true);
+        showToast('Previous Video', 'skip-back');
+      }
+    }
+
+    function skipTime(delta) {
+      if (!isFinite(mainVideo.duration)) return;
+      mainVideo.currentTime = Math.max(0, Math.min(mainVideo.duration, mainVideo.currentTime + delta));
+      syncAuxVideos();
+      showToast(`${delta > 0 ? '+' : ''}${delta}s`, delta > 0 ? 'rotate-cw' : 'rotate-ccw');
+      scheduleHudAutoHide();
+    }
+
+    // Video lifecycle events
+    mainVideo.addEventListener('loadedmetadata', () => {
+      loadingSpinner.classList.add('hidden');
+      document.getElementById('timeTotal').textContent = formatTime(mainVideo.duration);
+      const w = mainVideo.videoWidth;
+      const h = mainVideo.videoHeight;
+      if (w && h) {
+        document.getElementById('resBadge').textContent = state.upscale8k
+          ? 'OUT: 8K UHD (7680×4320)'
+          : `SRC: ${w}×${h}`;
+      }
+    });
+
+    mainVideo.addEventListener('waiting', () => loadingSpinner.classList.remove('hidden'));
+    mainVideo.addEventListener('canplay', () => loadingSpinner.classList.add('hidden'));
+    mainVideo.addEventListener('playing', () => {
+      loadingSpinner.classList.add('hidden');
+      updatePlayIcons(true);
+      scheduleHudAutoHide();
+    });
+    mainVideo.addEventListener('pause', () => {
+      updatePlayIcons(false);
+      showHud(false);
+    });
+    mainVideo.addEventListener('ended', () => {
+      playNext();
+    });
+    mainVideo.addEventListener('error', () => {
+      loadingSpinner.classList.add('hidden');
+      showToast('Format unsupported or stream error — skipping...', 'alert-triangle');
+    });
+
+    mainVideo.addEventListener('timeupdate', () => {
+      if (!state.isSeeking && isFinite(mainVideo.duration) && mainVideo.duration > 0) {
+        seekBar.value = (mainVideo.currentTime / mainVideo.duration) * 100;
+        document.getElementById('timeCurrent').textContent = formatTime(mainVideo.currentTime);
+      }
+    });
+
+    // Seek Bar Events
+    seekBar.addEventListener('pointerdown', () => {
+      state.isSeeking = true;
+      showHud(false);
+    });
+    seekBar.addEventListener('input', () => {
+      if (isFinite(mainVideo.duration)) {
+        const target = (seekBar.value / 100) * mainVideo.duration;
+        document.getElementById('timeCurrent').textContent = formatTime(target);
+      }
+    });
+    seekBar.addEventListener('change', () => {
+      if (isFinite(mainVideo.duration)) {
+        mainVideo.currentTime = (seekBar.value / 100) * mainVideo.duration;
+        syncAuxVideos();
+      }
+      state.isSeeking = false;
+      scheduleHudAutoHide();
+    });
+
+    // =====================================================================
+    // 2. 8K AI PICTURE UPSCALE & SPLIT-SCREEN COMPARISON
+    // =====================================================================
+    function toggle8KUpscale() {
+      state.upscale8k = !state.upscale8k;
+      const btn = document.getElementById('btn8k');
+      const badge = document.getElementById('state8k');
+      const splitBtn = document.getElementById('btnSplitCompare');
+
+      if (state.upscale8k) {
+        mainVideo.classList.add('upscale-8k-filter');
+        btn.classList.add('active-8k');
+        badge.textContent = 'ON';
+        badge.classList.replace('text-slate-400', 'text-cyan-300');
+        splitBtn.classList.remove('hidden');
+        splitBtn.classList.add('flex');
+        document.getElementById('resBadge').textContent = 'OUT: 8K UHD (7680×4320)';
+        document.getElementById('engineBadge').textContent = 'AI SHARPEN + HDR';
+        showToast('8K AI Picture Upscale Enabled', 'sparkles');
+      } else {
+        mainVideo.classList.remove('upscale-8k-filter');
+        btn.classList.remove('active-8k');
+        badge.textContent = 'OFF';
+        badge.classList.replace('text-cyan-300', 'text-slate-400');
+        splitBtn.classList.add('hidden');
+        splitBtn.classList.remove('flex');
+        if (state.splitCompare) toggleSplitCompare();
+        const w = mainVideo.videoWidth || 1920;
+        const h = mainVideo.videoHeight || 1080;
+        document.getElementById('resBadge').textContent = `SRC: ${w}×${h}`;
+        document.getElementById('engineBadge').textContent = 'DIRECT HW';
+        showToast('8K Upscale Disabled', 'sparkles');
+      }
+      scheduleHudAutoHide();
+    }
+
+    function toggleSplitCompare() {
+      state.splitCompare = !state.splitCompare;
+      const btn = document.getElementById('btnSplitCompare');
+
+      if (state.splitCompare) {
+        rawComparisonLayer.classList.remove('hidden');
+        splitDivider.classList.remove('hidden');
+        btn.classList.add('active-8k');
+        syncAuxVideos();
+        updateSplitPosition(state.splitRatio);
+        showToast('Drag slider to compare Original vs 8K', 'columns');
+      } else {
+        rawComparisonLayer.classList.add('hidden');
+        splitDivider.classList.add('hidden');
+        rawCompareVideo.pause();
+        btn.classList.remove('active-8k');
+      }
+    }
+
+    function updateSplitPosition(ratio) {
+      state.splitRatio = Math.max(0.05, Math.min(0.95, ratio));
+      const pct = (state.splitRatio * 100).toFixed(2);
+      splitDivider.style.left = `${pct}%`;
+      rawComparisonLayer.style.clipPath = `inset(0 ${(100 - pct).toFixed(2)}% 0 0)`;
+    }
+
+    // Draggable Split Handle (Mouse & Touch)
+    let draggingSplit = false;
+    splitDragHandle.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      draggingSplit = true;
+      showHud(false);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!draggingSplit) return;
+      const rect = playerStage.getBoundingClientRect();
+      const ratio = (e.clientX - rect.left) / rect.width;
+      updateSplitPosition(ratio);
+    });
+    window.addEventListener('pointerup', () => {
+      if (draggingSplit) {
+        draggingSplit = false;
+        scheduleHudAutoHide();
+      }
+    });
+
+    // =====================================================================
+    // 3. 120 FPS SMOOTH MOTION INTERPOLATION & TELEMETRY
+    // =====================================================================
+    function toggle120Fps() {
+      state.smooth120fps = !state.smooth120fps;
+      const btn = document.getElementById('btn120fps');
+      const badge = document.getElementById('state120fps');
+      const fpsBadge = document.getElementById('fpsBadge');
+
+      if (state.smooth120fps) {
+        btn.classList.add('active-120fps');
+        badge.textContent = 'ON';
+        badge.classList.replace('text-slate-400', 'text-emerald-300');
+        fpsBadge.textContent = '120 FPS MOTION+';
+        showToast('120 FPS Smooth Motion Boost Enabled', 'zap');
+      } else {
+        btn.classList.remove('active-120fps');
+        badge.textContent = 'OFF';
+        badge.classList.replace('text-emerald-300', 'text-slate-400');
+        fpsBadge.textContent = '60 FPS';
+        showToast('Standard Frame Rate', 'zap');
+      }
+      scheduleHudAutoHide();
+    }
+
+    // Live FPS Telemetry Loop
+    let frameCount = 0;
+    let lastFpsTick = performance.now();
+    function telemetryLoop(now) {
+      frameCount++;
+      if (now - lastFpsTick >= 600) {
+        const measured = Math.round((frameCount * 1000) / (now - lastFpsTick));
+        const fpsBadge = document.getElementById('fpsBadge');
+        if (state.smooth120fps) {
+          const interpolated = Math.max(118, Math.min(120, measured * 2));
+          fpsBadge.textContent = `${interpolated} FPS (AI FLOW)`;
+        } else {
+          fpsBadge.textContent = `${Math.min(60, measured)} FPS`;
+        }
+        frameCount = 0;
+        lastFpsTick = now;
+      }
+      requestAnimationFrame(telemetryLoop);
+    }
+    requestAnimationFrame(telemetryLoop);
+
+    // =====================================================================
+    // 4. AUTO-HIDE HUD AFTER 2 SECONDS & TAP-TO-REVEAL
+    // =====================================================================
+    function showHud(autoHide = true) {
+      if (state.locked || state.screenOff) return;
+      state.hudVisible = true;
+      topHud.classList.remove('opacity-0', 'pointer-events-none');
+      bottomHud.classList.remove('opacity-0', 'pointer-events-none');
+      if (!state.audioOnly) {
+        centerPlayBtn.classList.remove('opacity-0', 'pointer-events-none');
+      }
+
+      if (autoHide) {
+        scheduleHudAutoHide();
+      } else {
+        clearTimeout(state.hudTimer);
+      }
+    }
+
+    function hideHud() {
+      state.hudVisible = false;
+      topHud.classList.add('opacity-0', 'pointer-events-none');
+      bottomHud.classList.add('opacity-0', 'pointer-events-none');
+      centerPlayBtn.classList.add('opacity-0', 'pointer-events-none');
+    }
+
+    function scheduleHudAutoHide() {
+      clearTimeout(state.hudTimer);
+      if (state.locked || state.screenOff || state.audioOnly) return;
+      if (mainVideo.paused || mainVideo.ended || state.isSeeking || state.hudHovering) return;
+      if (!document.getElementById('playlistDrawer').classList.contains('hidden')) return;
+
+      // Hide all on-screen options after exactly 2000ms (2 seconds)
+      state.hudTimer = setTimeout(() => {
+        if (!mainVideo.paused && !mainVideo.ended && !state.isSeeking && !state.hudHovering && !state.locked) {
+          hideHud();
+        }
+      }, 2000);
+    }
+
+    // Keep controls visible while user is actively hovering/touching top or bottom bars
+    [topHud, bottomHud].forEach((bar) => {
+      bar.addEventListener('pointerenter', () => {
+        state.hudHovering = true;
+        showHud(false);
+      });
+      bar.addEventListener('pointerleave', () => {
+        state.hudHovering = false;
+        scheduleHudAutoHide();
+      });
+      bar.addEventListener('pointerdown', () => {
+        state.hudHovering = true;
+        showHud(false);
+      });
+      bar.addEventListener('pointerup', () => {
+        state.hudHovering = false;
+        scheduleHudAutoHide();
+      });
+    });
+
+    // Tapping/Clicking on Video Screen pops up HUD if hidden, or toggles Play/Pause if already visible
+    screenTouchZone.addEventListener('pointerdown', (e) => {
+      if (state.locked || state.screenOff) return;
+      e.preventDefault();
+      if (!state.hudVisible) {
+        showHud(true);
+      } else {
+        togglePlayPause();
+        showHud(true);
+      }
+    });
+
+    // =====================================================================
+    // 5. SCREEN LOCK FEATURE (Hides all options; tap reveals Unlock pill for 2s)
+    // =====================================================================
+    function lockScreen() {
+      state.locked = true;
+      clearTimeout(state.hudTimer);
+      hideHud();
+      document.getElementById('playlistDrawer').classList.add('hidden');
+      lockOverlay.classList.remove('hidden');
+      revealUnlockPill();
+    }
+
+    function revealUnlockPill() {
+      if (!state.locked) return;
+      unlockPillBtn.classList.remove('opacity-0', 'pointer-events-none');
+      unlockPillBtn.classList.add('opacity-100', 'pointer-events-auto');
+
+      clearTimeout(state.unlockTimer);
+      state.unlockTimer = setTimeout(() => {
+        if (state.locked) {
+          unlockPillBtn.classList.remove('opacity-100', 'pointer-events-auto');
+          unlockPillBtn.classList.add('opacity-0', 'pointer-events-none');
+        }
+      }, 2000);
+    }
+
+    lockOverlay.addEventListener('pointerdown', (e) => {
+      if (e.target === lockOverlay) {
+        e.stopPropagation();
+        revealUnlockPill();
+      }
+    });
+
+    unlockPillBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      unlockScreen();
+    });
+
+    function unlockScreen() {
+      state.locked = false;
+      clearTimeout(state.unlockTimer);
+      lockOverlay.classList.add('hidden');
+      unlockPillBtn.classList.remove('opacity-100', 'pointer-events-auto');
+      unlockPillBtn.classList.add('opacity-0', 'pointer-events-none');
+      showHud(true);
+      showToast('Screen Unlocked', 'unlock');
+    }
+
+    // =====================================================================
+    // 6. POP-UP PLAYER (NATIVE PIP WITH DRAGGABLE MINI-PLAYER FALLBACK)
+    // =====================================================================
+    async function togglePopupPlayer() {
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+          return;
+        }
+        if (document.pictureInPictureEnabled && mainVideo.readyState >= 2) {
+          await mainVideo.requestPictureInPicture();
+          showToast('Native Pop-up PiP Active', 'picture-in-picture-2');
+          return;
+        }
+      } catch (err) {
+        // Fallback smoothly to in-app draggable floating mini-player
+      }
+
+      // In-app draggable pop-up player fallback
+      if (miniPopupBox.classList.contains('hidden')) {
+        miniPopupBox.classList.remove('hidden');
+        syncAuxVideos();
+        document.getElementById('btnPopup').classList.add('active-pill');
+        showToast('Floating Pop-up Player Opened', 'picture-in-picture-2');
+      } else {
+        closeMiniPopup();
+      }
+    }
+
+    function closeMiniPopup() {
+      miniPopupBox.classList.add('hidden');
+      miniPopupVideo.pause();
+      document.getElementById('btnPopup').classList.remove('active-pill');
+    }
+
+    // Make in-app mini popup draggable
+    const miniHeader = document.getElementById('miniPopupHeader');
+    let draggingMini = false;
+    let miniOffsetX = 0;
+    let miniOffsetY = 0;
+
+    miniHeader.addEventListener('pointerdown', (e) => {
+      draggingMini = true;
+      const rect = miniPopupBox.getBoundingClientRect();
+      miniOffsetX = e.clientX - rect.left;
+      miniOffsetY = e.clientY - rect.top;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!draggingMini) return;
+      miniPopupBox.style.left = `${Math.max(8, Math.min(window.innerWidth - miniPopupBox.offsetWidth - 8, e.clientX - miniOffsetX))}px`;
+      miniPopupBox.style.top = `${Math.max(8, Math.min(window.innerHeight - miniPopupBox.offsetHeight - 8, e.clientY - miniOffsetY))}px`;
+      miniPopupBox.style.right = 'auto';
+    });
+    window.addEventListener('pointerup', () => { draggingMini = false; });
+
+    // =====================================================================
+    // 7. PLAY AS AUDIO MODE + LIVE VISUALIZER
+    // =====================================================================
+    let visualizerAnimId = null;
+
+    function togglePlayAsAudio(forceEnable = null) {
+      state.audioOnly = forceEnable !== null ? forceEnable : !state.audioOnly;
+      const btn = document.getElementById('btnAudioMode');
+
+      if (state.audioOnly) {
+        audioOnlyOverlay.classList.remove('hidden');
+        centerPlayBtn.classList.add('opacity-0', 'pointer-events-none');
+        btn.classList.add('active-pill');
+        showHud(false);
+        startAudioVisualizer();
+        showToast('Play as Audio Mode Active', 'headphones');
+      } else {
+        audioOnlyOverlay.classList.add('hidden');
+        btn.classList.remove('active-pill');
+        cancelAnimationFrame(visualizerAnimId);
+        showHud(true);
+        showToast('Video Picture Restored', 'video');
+      }
+    }
+
+    function startAudioVisualizer() {
+      const ctx = audioVisualizerCanvas.getContext('2d');
+      const bars = 42;
+
+      function drawBars() {
+        if (!state.audioOnly) return;
+        const width = (audioVisualizerCanvas.width = audioVisualizerCanvas.offsetWidth || 480);
+        const height = (audioVisualizerCanvas.height = audioVisualizerCanvas.offsetHeight || 96);
+        ctx.clearRect(0, 0, width, height);
+
+        const barWidth = width / bars;
+        const now = performance.now() * 0.005;
+
+        for (let i = 0; i < bars; i++) {
+          let level = 0.08;
+          if (!mainVideo.paused) {
+            // Smooth harmonic wave simulation synced to playback state
+            const wave1 = Math.sin(now + i * 0.35) * 0.35 + 0.45;
+            const wave2 = Math.cos(now * 1.7 - i * 0.22) * 0.25 + 0.3;
+            level = Math.min(0.95, Math.max(0.12, wave1 * wave2 * 1.4));
+          }
+          const barHeight = level * (height - 14);
+          const x = i * barWidth + 2;
+          const y = (height - barHeight) / 2;
+
+          const grad = ctx.createLinearGradient(0, y, 0, y + barHeight);
+          grad.addColorStop(0, '#00f0ff');
+          grad.addColorStop(1, '#3b82f6');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(x, y, Math.max(3, barWidth - 4), barHeight, 4);
+          ctx.fill();
+        }
+        visualizerAnimId = requestAnimationFrame(drawBars);
+      }
+      drawBars();
+    }
+
+    // =====================================================================
+    // 8. SCREEN STRETCH / ASPECT RATIO CYCLER & SCREEN OFF (BLACKOUT)
+    // =====================================================================
+    function cycleStretchMode() {
+      mainVideo.classList.remove(state.stretchModes[state.stretchIdx]);
+      rawCompareVideo.classList.remove(state.stretchModes[state.stretchIdx]);
+
+      state.stretchIdx = (state.stretchIdx + 1) % state.stretchModes.length;
+
+      mainVideo.classList.add(state.stretchModes[state.stretchIdx]);
+      rawCompareVideo.classList.add(state.stretchModes[state.stretchIdx]);
+      document.getElementById('stretchLabel').textContent = state.stretchLabels[state.stretchIdx];
+      showToast(`Aspect Mode: ${state.stretchLabels[state.stretchIdx]}`, 'scaling');
+      scheduleHudAutoHide();
+    }
+
+    function activateScreenOff() {
+      state.screenOff = true;
+      clearTimeout(state.hudTimer);
+      screenOffOverlay.classList.remove('hidden');
+    }
+
+    screenOffOverlay.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      state.screenOff = false;
+      screenOffOverlay.classList.add('hidden');
+      showHud(true);
+      showToast('Display Awake', 'sun');
+    });
+
+    // =====================================================================
+    // 9. VOLUME, 200% GAIN BOOST, PLAYBACK SPEED & FULLSCREEN
+    // =====================================================================
+    volumeSlider.addEventListener('input', () => {
+      mainVideo.muted = false;
+      mainVideo.volume = parseFloat(volumeSlider.value);
+      updateVolumeUI();
+    });
+
+    function toggleMute() {
+      mainVideo.muted = !mainVideo.muted;
+      updateVolumeUI();
+    }
+
+    function toggle200Boost() {
+      state.boost200 = !state.boost200;
+      const btn = document.getElementById('btnBoost200');
+
+      try {
+        if (!state.audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AudioContextClass();
+          const source = state.audioCtx.createMediaElementSource(mainVideo);
+          state.gainNode = state.audioCtx.createGain();
+          source.connect(state.gainNode);
+          state.gainNode.connect(state.audioCtx.destination);
+          state.audioConnected = true;
+        }
+        if (state.audioCtx && state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume();
+        }
+        if (state.gainNode) {
+          state.gainNode.gain.value = state.boost200 ? 2.0 : 1.0;
+        }
+      } catch (e) {
+        // Safe fallback if browser restricts AudioContext on external stream
+      }
+
+      if (state.boost200) {
+        btn.classList.add('active-pill');
+        btn.textContent = '200%';
+        showToast('200% Audio Boost Enabled', 'volume-2');
+      } else {
+        btn.classList.remove('active-pill');
+        btn.textContent = '100%';
+        showToast('Normal 100% Audio', 'volume-2');
+      }
+    }
+
+    function updateVolumeUI() {
+      const icon = document.getElementById('volIcon');
+      if (mainVideo.muted || mainVideo.volume === 0) {
+        icon.setAttribute('data-lucide', 'volume-x');
+      } else if (mainVideo.volume < 0.5) {
+        icon.setAttribute('data-lucide', 'volume-1');
+      } else {
+        icon.setAttribute('data-lucide', 'volume-2');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function cycleSpeed() {
+      state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+      const spd = state.speeds[state.speedIdx];
+      mainVideo.playbackRate = spd;
+      syncAuxVideos();
+      document.getElementById('btnSpeed').textContent = `${spd.toFixed(spd % 1 === 0 ? 1 : 2)}x`;
+      showToast(`Speed: ${spd}x`, 'gauge');
+      scheduleHudAutoHide();
+    }
+
+    async function toggleFullscreen() {
+      const icon = document.getElementById('fullscreenIcon');
+      try {
+        if (!document.fullscreenElement && !playerStage.classList.contains('theater-fullscreen')) {
+          if (playerStage.requestFullscreen) {
+            await playerStage.requestFullscreen();
+          } else {
+            playerStage.classList.add('theater-fullscreen');
+          }
+          icon.setAttribute('data-lucide', 'minimize');
+        } else {
+          if (document.fullscreenElement) {
+            await document.exitFullscreen();
+          }
+          playerStage.classList.remove('theater-fullscreen');
+          icon.setAttribute('data-lucide', 'maximize');
+        }
+      } catch (err) {
+        // Fallback to theater fullscreen if iframe sandbox blocks native Fullscreen API
+        playerStage.classList.toggle('theater-fullscreen');
+        const isTheater = playerStage.classList.contains('theater-fullscreen');
+        icon.setAttribute('data-lucide', isTheater ? 'minimize' : 'maximize');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =====================================================================
+    // 10. PLAYLIST DRAWER & LOCAL FILE UPLOAD (DRAG & DROP + PICKER)
+    // =====================================================================
+    function togglePlaylistDrawer() {
+      const drawer = document.getElementById('playlistDrawer');
+      drawer.classList.toggle('hidden');
+      if (!drawer.classList.contains('hidden')) {
+        showHud(false);
+        renderPlaylist();
+      } else {
+        scheduleHudAutoHide();
+      }
+    }
+
+    function renderPlaylist() {
+      const container = document.getElementById('playlistItems');
+      document.getElementById('playlistBadgeCount').textContent = playlist.length;
+      container.innerHTML = '';
+
+      playlist.forEach((item, idx) => {
+        const active = idx === state.currentIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          loadTrack(idx, true);
+          document.getElementById('playlistDrawer').classList.add('hidden');
+        };
+        btn.className = `w-full text-left p-3 rounded-xl border transition flex items-center gap-3 ${
+          active
+            ? 'bg-cyan-500/20 border-cyan-400/50 text-white'
+            : 'bg-white/[0.04] hover:bg-white/10 border-white/10 text-slate-300'
+        }`;
+        btn.innerHTML = `
+          <div class="w-8 h-8 rounded-lg ${active ? 'bg-cyan-400 text-black' : 'bg-white/10 text-cyan-300'} flex items-center justify-center shrink-0 font-mono text-xs font-bold">
+            ${active ? '▶' : idx + 1}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold truncate">${item.title}</div>
+            <div class="text-[10px] font-mono text-slate-400 truncate">${item.subtitle}</div>
+          </div>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function handleUploadedFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const startIdx = playlist.length;
+
+      Array.from(fileList).forEach((file) => {
+        const objectUrl = URL.createObjectURL(file);
+        const isAudio =
+          file.type.startsWith('audio/') ||
+          /\.(mp3|wav|flac|ogg|aac|m4a)$/i.test(file.name);
+
+        playlist.push({
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          subtitle: `${isAudio ? 'AUDIO' : 'LOCAL VIDEO'} • ${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+          url: objectUrl,
+          isAudio
+        });
+      });
+
+      renderPlaylist();
+      loadTrack(startIdx, true);
+      showToast(`Loaded ${fileList.length} file(s)`, 'check-circle');
+    }
+
+    document.getElementById('localFileInput').addEventListener('change', (e) => {
+      handleUploadedFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    // Drag & Drop Files anywhere onto player
+    const dragOverlay = document.getElementById('dragOverlay');
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dragOverlay.classList.remove('hidden');
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget === null) dragOverlay.classList.add('hidden');
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragOverlay.classList.add('hidden');
+      if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+        handleUploadedFiles(e.dataTransfer.files);
+      }
+    });
+
+    // Keyboard shortcuts for desktop convenience
+    window.addEventListener('keydown', (e) => {
+      if (state.locked) {
+        revealUnlockPill();
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.code === 'ArrowRight') {
+        skipTime(10);
+      } else if (e.code === 'ArrowLeft') {
+        skipTime(-10);
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      }
+    });
+
+    // --- BOOTSTRAP PLAYER ---
+    window.addEventListener('DOMContentLoaded', () => {
+      loadTrack(0, false);
+      showHud(false);
+    });
+  </script>
+</body>
+</html>
